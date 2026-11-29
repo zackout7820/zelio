@@ -338,7 +338,7 @@ renderAll();
     await renderMessages(); await window.zelioOpenChat(conv.id);
   };
   window.zelioOpenChat=async function(id){
-    activeConversation=id;
+    activeConversation=id; window.activeConversation=id;
     const {data,error}=await sb.from('messages').select('id,content,sender_id,created_at').eq('conversation_id',id).order('created_at');
     if(error)return tell(error.message);
     document.getElementById('chatThread').innerHTML='<div style="border-top:1px solid #263b31;margin-top:15px;padding-top:15px">'+(data||[]).map(m=>'<div class="trend"><b>'+(m.sender_id===currentUser.id?'Toi':'Membre')+'</b><div>'+esc(m.content)+'</div></div>').join('')+'<div style="display:flex;gap:8px;margin-top:10px"><input id="chatMessage" class="field" placeholder="Écrire un message…" style="min-height:44px"><button class="btn primary" onclick="zelioSendMessage()">Envoyer</button></div></div>';
