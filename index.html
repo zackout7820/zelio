@@ -628,6 +628,7 @@ renderAll();
     if(me)subscribeRealtime();
   }
   // Replace the placeholder notification/messages/admin pages with real flows.
+  db.auth.onAuthStateChange((_event, session)=>{setTimeout(async()=>{me=session?.user||null;myProfile=null;if(me){const p=await db.from('profiles').select('*').eq('id',me.id).maybeSingle();myProfile=p.data||null;}await boot().catch(e=>console.error('ZELIO auth refresh',e));},0);});
   boot().catch(e=>console.error('ZELIO boot',e));
 })();
 </script>
