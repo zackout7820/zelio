@@ -166,6 +166,9 @@ renderAll();
       try { await loadProfile(); } catch(e) { console.error(e); tell('Erreur de chargement du profil : ' + e.message); }
       const button = document.querySelector('.topright .login');
       if (button) { button.textContent = 'Mon profil'; button.onclick = () => { go('profile'); }; }
+      let logout = document.getElementById('zelioLogout');
+      if (!logout) { logout = document.createElement('button'); logout.id = 'zelioLogout'; logout.className = 'btn ghost'; logout.textContent = 'Déconnexion'; logout.onclick = window.zelioLogout; document.querySelector('.topright').insertBefore(logout, document.querySelector('.topright .primary')); }
+      logout.style.display = 'inline-flex';
       document.getElementById('composerAvatar').textContent = initials2(currentProfile?.display_name);
       await loadRealFeed();
       await renderRealProfile();
@@ -173,6 +176,7 @@ renderAll();
       currentProfile = null;
       const button = document.querySelector('.topright .login');
       if (button) { button.textContent = 'Se connecter'; button.onclick = openZelioAuth; }
+      const logout = document.getElementById('zelioLogout'); if (logout) logout.style.display = 'none';
       renderGuestFeed();
     }
   }
@@ -346,6 +350,14 @@ renderAll();
     await window.zelioOpenChat(activeConversation);
   };
 
+
+  window.zelioLogout = async function(){
+    const {error} = await sb.auth.signOut();
+    if(error) return tell('Déconnexion impossible : '+error.message);
+    currentUser = null; currentProfile = null;
+    document.getElementById('authGate').classList.remove('open');
+    renderGuestFeed(); tell('Tu es déconnecté.');
+  };
   sb.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user || null;
     setTimeout(syncAuth,0);
