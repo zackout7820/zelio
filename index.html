@@ -289,13 +289,6 @@ function searchEverywhere(value){
     
   };
 
-  async function renderAdmin(){
-    if(!requireUser())return;
-    const {data,error}=await sb.from('admin_users').select('role').eq('user_id',currentUser.id).maybeSingle();
-    const section=document.getElementById('view-admin');
-    if(error || !data){section.innerHTML='<div class="panel empty"><h2>Accès réservé</h2><p>Le panneau de gestion est réservé aux administrateurs autorisés de ZELIO.</p></div>';return;}
-    section.innerHTML='<div class="panel" style="padding:18px"><h2>Administration ZELIO</h2><p>Rôle : '+esc(data.role)+'</p><p>La gestion complète des badges et signalements sera ajoutée dans la prochaine étape.</p></div>';
-  }
   async function renderNotifications(){
     const section=document.getElementById('view-notifications');
     const {data,error}=await sb.from('notifications').select('*').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
@@ -523,28 +516,6 @@ function searchEverywhere(value){
     const {data,error}=await db.from('notifications').select('*').eq('recipient_id',me.id).order('created_at',{ascending:false}).limit(50);
     $('view-notifications').innerHTML='<div class="sectionhead"><h2>Notifications</h2><button class="btn" id="markAllRead">Tout marquer comme lu</button></div><div class="panel" style="padding:18px">'+(error?esc2(error.message):(data||[]).map(n=>'<div class="trend" style="'+(n.is_read?'opacity:.6':'')+'"><b>'+esc2(n.content)+'</b><small>'+esc2(timeLabel(n.created_at))+'</small></div>').join('')||'<div class="empty">Aucune notification pour le moment.</div>')+'</div>';
     $('markAllRead').onclick=async()=>{const r=await db.from('notifications').update({is_read:true}).eq('recipient_id',me.id);if(r.error)say(r.error.message);else notifications();};
-  }
-  async function adminPanel(){
-    if(!me){window.openZelioAuth();return;}
-    const a=await db.from('admin_users').select('role').eq('user_id',me.id).maybeSingle();
-    const section=$('view-admin');
-    if(a.error||!a.data){section.innerHTML='<div class="panel empty"><h2>Accès réservé</h2><p>Le panneau de gestion est réservé à l’équipe autorisée de ZELIO.</p></div>';return;}
-    const [members,reports]=await Promise.all([
-      db.from('profiles').select('id,username,display_name').order('created_at',{ascending:false}).limit(100),
-      db.from('reports').select('*').order('created_at',{ascending:false}).limit(50)
-    ]);
-    const {data:badgeList}=await db.from('badges').select('*').order('id');
-    section.innerHTML='<div class="sectionhead"><h2>Administration ZELIO</h2><span class="badge gold">'+esc2(a.data.role)+'</span></div><div class="panel" style="padding:18px"><h3>Attribuer un badge</h3><div class="stack"><label>Pseudo du membre<input class="field" id="adminUsername" placeholder="ex. membre123"></label><label>Badge<select class="field" id="adminBadge">'+(badgeList||[]).map(b=>'<option value="'+esc2(b.id)+'">'+esc2(b.label)+'</option>').join('')+'</select></label><div class="social-tools"><button class="btn primary" id="assignBadge">Attribuer</button><button class="btn" id="removeBadge">Retirer</button></div></div><div class="sectionhead"><h3>Membres récents</h3></div>'+(members.data||[]).map(p=>'<div class="trend"><b>'+esc2(p.display_name)+'</b><small>@'+esc2(p.username)+'</small></div>').join('')+'</div><div class="sectionhead"><h2>Signalements</h2></div><div class="panel" style="padding:18px">'+((reports.data||[]).map(r=>'<div class="social-card"><b>'+esc2(r.target_type)+' · '+esc2(r.reason)+'</b><div class="social-muted">Statut : '+esc2(r.status)+' · '+esc2(timeLabel(r.created_at))+'</div><select class="field" data-report-status="'+r.id+'"><option value="open" '+(r.status==='open'?'selected':'')+'>Ouvert</option><option value="reviewing" '+(r.status==='reviewing'?'selected':'')+'>En cours</option><option value="resolved" '+(r.status==='resolved'?'selected':'')+'>Résolu</option><option value="dismissed" '+(r.status==='dismissed'?'selected':'')+'>Rejeté</option></select></div>').join('')||'<div class="empty">Aucun signalement.</div>')+'</div>';
-    $('assignBadge').onclick=()=>changeBadge(true);$('removeBadge').onclick=()=>changeBadge(false);
-    section.querySelectorAll('[data-report-status]').forEach(sel=>sel.onchange=async()=>{const r=await db.from('reports').update({status:sel.value}).eq('id',sel.dataset.reportStatus);if(r.error)say(r.error.message);else say('Signalement mis à jour.');});
-  }
-  async function changeBadge(add){
-    const username=$('adminUsername').value.trim().replace(/^@/,'').toLowerCase(),badge=$('adminBadge').value;
-    if(!username)return say('Entre un pseudo.');
-    const p=await db.from('profiles').select('id').eq('username',username).maybeSingle();
-    if(!p.data)return say('Membre introuvable.');
-    const r=add?await db.from('user_badges').insert({user_id:p.data.id,badge_id:badge,assigned_by:me.id}):await db.from('user_badges').delete().eq('user_id',p.data.id).eq('badge_id',badge);
-    if(r.error&&r.error.code!=='23505')say(r.error.message);else say(add?'Badge attribué !':'Badge retiré.');
   }
   function subscribeRealtime(){
     rt.forEach(c=>db.removeChannel(c));rt=[];
