@@ -549,7 +549,7 @@ function searchEverywhere(value){
   }
   async function loadOwnPosts(){
     if(!me)return;
-    const {data}=await db.from('posts').select('id,author_id,content,image_url,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_url),likes(user_id),comments(id)').eq('author_id',me.id).order('created_at',{ascending:false}).limit(30);
+    const {data}=await db.from('posts').select('id,author_id,content,image_url,video_url,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_url),likes(user_id),comments(id)').eq('author_id',me.id).order('created_at',{ascending:false}).limit(30);
     $('myFeed').innerHTML=(data||[]).map(postCard).join('')||'<div class="panel empty">Tes publications apparaîtront ici.</div>';
   }
   async function searchPeople(q){
