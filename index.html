@@ -20,7 +20,7 @@
 <button data-view="notifications" onclick="go('notifications')"><span class="navicon">♧</span><span>Notifications</span></button>
 <button data-view="messages" onclick="go('messages')"><span class="navicon">✉</span><span>Messages</span></button>
 <button data-view="profile" onclick="go('profile')"><span class="navicon">◉</span><span>Mon profil</span></button>
-<button data-view="admin" onclick="go('admin')"><span class="navicon">⚙</span><span>Gestion des badges</span></button>
+
 </nav><div class="sidebar-note"><b>Bienvenue dans ZELIO</b><br>Un espace pour partager tes passions, tes idées et tes projets.</div><div class="footer">© 2026 ZELIO · Communauté</div></aside>
 <main class="main">
 <section class="view active" id="view-home">
@@ -32,7 +32,6 @@
 <section class="view" id="view-notifications"><div class="panel empty"><h2>Tout est calme ici</h2><p>Tes notifications personnelles apparaîtront ici.</p></div></section>
 <section class="view" id="view-messages"><div class="panel empty"><h2>Messagerie</h2><p>Échange en privé avec les autres membres de ZELIO.</p></div></section>
 <section class="view" id="view-profile"><div class="panel profilebox"><div class="profilecover"></div><div class="profilehead"><div class="avatar big" id="profileAvatar">Z</div><div style="padding-bottom:8px"><div class="postname" id="profileName">Membre ZELIO</div><div class="handle" id="profileHandle">@membre</div><div class="muted" id="profileBio">Bienvenue sur mon profil.</div></div></div><div id="profileBadges" style="padding:0 6px 12px"></div><div class="stats"><div><b id="postCount">0</b><span>Publications</span></div><div><b>0</b><span>Abonnés</span></div><div><b>0</b><span>Abonnements</span></div></div><button class="btn" onclick="openProfile()">Modifier le profil</button></div><div class="sectionhead"><h2>Mes publications</h2></div><div id="myFeed"></div></section>
-<section class="view" id="view-admin"><div class="sectionhead"><h2>Gestion des badges</h2><span class="badge gold">Aperçu local</span></div><div class="panel" style="padding:18px"><h3>Badges de ton profil</h3><p class="muted">Choisis les badges à afficher sur ce profil de démonstration. La vraie attribution par le fondateur nécessitera une connexion sécurisée et une base de données.</p><div class="stack" id="badgeOptions"></div><div class="adminhint">Attention : cette page n'est pas encore un véritable panneau administrateur protégé. Les changements sont enregistrés uniquement dans ce navigateur.</div><button class="btn primary" onclick="saveBadges()">Enregistrer les badges</button></div></section>
 </main>
 <aside class="rightcol">
 <div class="panel"><h3>À découvrir</h3><div class="trend"><b># Créativité</b><small>Montre tes idées au monde</small></div><div class="trend"><b># Musique</b><small>Fais découvrir tes sons</small></div><div class="trend"><b># Communauté</b><small>Rencontre de nouveaux membres</small></div></div>
@@ -45,36 +44,21 @@
 <div class="modal" id="commentsModal"><div class="modalcard"><h2>Commentaires</h2><div id="commentsList"></div><div style="display:flex;gap:8px;margin-top:12px"><input class="field" id="commentInput" maxlength="300" placeholder="Écrire un commentaire…" style="min-height:44px"><button class="btn primary" onclick="addComment()">Envoyer</button></div><div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeComments()">Fermer</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const KEY='zelio_showcase_v3';
-const badgeCatalog=[{id:'verified',label:'Vérifié',kind:'blue',desc:'Compte authentique'},{id:'artist',label:'Artiste / Musicien',kind:'blue',desc:'Artiste ou musicien'},{id:'creator',label:'Créateur',kind:'',desc:'Créateur de contenu'},{id:'partner',label:'Partenaire',kind:'gold',desc:'Partenaire officiel'},{id:'founder',label:'Fondateur',kind:'gold',desc:'Équipe fondatrice'}];
-const starter=[{id:'welcome',name:'ZELIO',handle:'zelio',badgeIds:['verified'],text:'Bienvenue sur ZELIO ! 🌿\n\nUn nouvel espace pour partager tes passions, découvrir des créateurs et faire grandir tes projets. Présente-toi à la communauté !',time:'Publication officielle',likes:12,liked:false,comments:[]},{id:'lea',name:'Léa musique',handle:'leamusique',badgeIds:['artist'],text:'Je prépare de nouvelles chansons et j’ai hâte de vous les faire découvrir. 🎶',time:'Il y a 2 h',likes:8,liked:false,comments:[]},{id:'alex',name:'Alex Martin',handle:'alexm',badgeIds:['creator'],text:'Un petit aperçu de mon nouveau projet créatif. Heureux de rejoindre la communauté !',time:'Hier',likes:5,liked:false,comments:[]}];
-function load(){try{let d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.posts))return d}catch(e){}return{name:'Zack',handle:'zack',bio:'Créateur de projets et fondateur de ZELIO.',badges:['verified','founder'],posts:starter.map(x=>({...x}))}}
-let data=load(),commentId=null;
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
-function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function initials(n){return(n.trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2)||'Z').toUpperCase()}
-function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(window._toast);window._toast=setTimeout(()=>e.style.display='none',2300)}
-function badgeHTML(id){let b=badgeCatalog.find(x=>x.id===id);return b?'<span class="badge '+b.kind+'">✓ '+safe(b.label)+'</span>':''}
-function badgesHTML(ids=[]){return ids.map(badgeHTML).join(' ')}
-function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));document.getElementById('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(e=>e.classList.toggle('active',e.dataset.view===v));if(v==='profile')renderProfile();if(v==='explore')renderExplore();if(v==='admin')renderBadgeOptions()}
-function postHTML(p){return '<article class="panel post"><div class="posthead"><div class="avatar">'+safe(initials(p.name))+'</div><div class="postmeta"><div class="postname">'+safe(p.name)+' '+badgesHTML(p.badgeIds||[])+'</div><div class="handle">@'+safe(p.handle||'membre')+' · '+safe(p.time)+'</div></div></div><div class="postbody">'+safe(p.text)+'</div><div class="postactions"><button class="'+(p.liked?'liked':'')+'" onclick="likePost(\''+safe(p.id)+'\')">'+(p.liked?'♥':'♡')+' J’aime · '+p.likes+'</button><button onclick="openComments(\''+safe(p.id)+'\')">▢ Commenter · '+p.comments.length+'</button><button onclick="sharePost(\''+safe(p.id)+'\')">↗ Partager</button></div></article>'}
-function renderFeed(){document.getElementById('feed').innerHTML=data.posts.map(postHTML).join('')||'<div class="panel empty">Aucune publication pour le moment.</div>'}
-function renderProfile(){document.getElementById('profileName').textContent=data.name;document.getElementById('profileHandle').textContent='@'+data.handle;document.getElementById('profileBio').textContent=data.bio;document.getElementById('profileAvatar').textContent=initials(data.name);document.getElementById('composerAvatar').textContent=initials(data.name);document.getElementById('profileBadges').innerHTML=badgesHTML(data.badges);document.getElementById('postCount').textContent=data.posts.filter(p=>p.owner).length;document.getElementById('myFeed').innerHTML=data.posts.filter(p=>p.owner).map(postHTML).join('')||'<div class="panel empty">Tes publications apparaîtront ici.</div>'}
-function renderExplore(){let q=(document.getElementById('searchInput').value||'').toLowerCase();let list=data.posts.filter(p=>(p.text+' '+p.name+' '+(p.handle||'')).toLowerCase().includes(q));document.getElementById('exploreFeed').innerHTML=list.map(postHTML).join('')||'<div class="empty">Aucun résultat trouvé.</div>'}
-function searchEverywhere(q){if(q.trim()){go('explore');document.getElementById('searchInput').value=q;renderExplore()}}
-function publish(){let f=document.getElementById('postText'),t=f.value.trim();if(!t)return toast('Écris quelque chose avant de publier.');data.posts.unshift({id:'p'+Date.now(),name:data.name,handle:data.handle,badgeIds:data.badges,text:t,time:'À l’instant',likes:0,liked:false,comments:[],owner:true});save();f.value='';renderFeed();toast('Publication ajoutée à cet aperçu.')}
-function likePost(id){let p=data.posts.find(x=>x.id===id);if(!p)return;p.liked=!p.liked;p.likes=Math.max(0,p.likes+(p.liked?1:-1));save();renderAll()}
-function renderAll(){renderFeed();renderProfile();renderExplore()}
-function openComments(id){commentId=id;let p=data.posts.find(x=>x.id===id);document.getElementById('commentsList').innerHTML=p.comments.map(c=>'<div style="padding:10px 0;border-bottom:1px solid #263b31"><b>'+safe(c.name)+'</b><div>'+safe(c.text)+'</div></div>').join('')||'<p class="muted">Pas encore de commentaire.</p>';document.getElementById('commentsModal').classList.add('open')}
-function closeComments(){document.getElementById('commentsModal').classList.remove('open')}
-function addComment(){let f=document.getElementById('commentInput'),t=f.value.trim(),p=data.posts.find(x=>x.id===commentId);if(!t||!p)return;p.comments.push({name:data.name,text:t});save();f.value='';openComments(commentId);renderAll();toast('Commentaire ajouté à cet aperçu.')}
-function sharePost(id){let p=data.posts.find(x=>x.id===id);if(!p)return;let t=p.name+' sur ZELIO : '+p.text;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>toast('Texte copié !')).catch(()=>toast('Copie impossible dans ce navigateur.'));else toast('Partage non disponible.')}
-function openProfile(){document.getElementById('editName').value=data.name;document.getElementById('editHandle').value=data.handle;document.getElementById('editBio').value=data.bio;document.getElementById('profileModal').classList.add('open')}
-function closeProfile(){document.getElementById('profileModal').classList.remove('open')}
-function saveProfile(){let n=document.getElementById('editName').value.trim(),h=document.getElementById('editHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!n||!h)return toast('Ajoute un nom et un nom d’utilisateur.');data.name=n;data.handle=h;data.bio=document.getElementById('editBio').value.trim();save();closeProfile();renderAll();toast('Profil mis à jour sur cet appareil.')}
-function renderBadgeOptions(){document.getElementById('badgeOptions').innerHTML=badgeCatalog.map(b=>'<label style="display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #2b4035;border-radius:12px"><input type="checkbox" value="'+b.id+'" '+(data.badges.includes(b.id)?'checked':'')+'><span style="flex:1"><b>'+safe(b.label)+'</b><br><span class="muted">'+safe(b.desc)+'</span></span>'+badgeHTML(b.id)+'</label>').join('')}
-function saveBadges(){data.badges=[...document.querySelectorAll('#badgeOptions input:checked')].map(x=>x.value);save();renderAll();toast('Badges mis à jour dans cet aperçu.')}
-renderAll();
+function toast(message){
+  const el=document.getElementById('toast');
+  if(!el)return;
+  el.textContent=String(message);
+  el.style.display='block';
+  clearTimeout(window.zelioToastTimer);
+  window.zelioToastTimer=setTimeout(()=>el.style.display='none',2600);
+}
+function closeProfile(){document.getElementById('profileModal')?.classList.remove('open')}
+function closeComments(){document.getElementById('commentsModal')?.classList.remove('open')}
+function searchEverywhere(value){
+  const input=document.getElementById('searchInput');
+  if(input)input.value=value;
+  if(typeof window.renderExplore==='function')window.go('explore');
+}
 </script>
 
 <!-- Connexion à la vraie base de données ZELIO -->
@@ -302,7 +286,7 @@ renderAll();
       if(v==='messages')renderMessages();
       if(v==='notifications')renderNotifications();
     }
-    if(v==='admin')renderAdmin();
+    
   };
 
   async function renderAdmin(){
@@ -581,7 +565,7 @@ renderAll();
     if(b.dataset.deletePost)deletePost(b.dataset.deletePost);
   });
   const oldGo=window.go;
-  window.go=function(v){if(v==='admin'||v==='notifications'||v==='profile'||v==='explore'){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if((v==='admin'||v==='notifications'||v==='profile')&&!me){window.openZelioAuth();return;}if(v==='admin')adminPanel();if(v==='notifications')notifications();if(v==='profile')window.renderRealProfile();if(v==='explore')renderExplore();return;}oldGo(v);};
+  window.go=function(v){if(v==='notifications'||v==='profile'||v==='explore'){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if((v==='notifications'||v==='profile')&&!me){window.openZelioAuth();return;}if(v==='notifications')notifications();if(v==='profile')window.renderRealProfile();if(v==='explore')renderExplore();return;}oldGo(v);};
   window.renderExplore=renderExplore;
   window.zelioReloadFeed=loadFeed;
   const oldPublish=window.publish;
@@ -603,10 +587,10 @@ renderAll();
     if(r.error&&r.error.code!=='23505')say(r.error.message);else loadFeed();
   };
   window.zelioReport=report;
-  window.zelioStartChat=startChat;
+  window.zelioStartChat=async function(username){const field=$('newChatUser');const target=(username||field?.value||'').trim().replace(/^@/,'').toLowerCase();if(!target)return say('Entre le pseudo du membre.');await startChat(target);};
   window.zelioShowProfile=showUser;
   window.renderNotifications=notifications;
-  window.renderAdmin=adminPanel;
+  
   window.renderRealProfile=async function(){
     if(!me){await identity();}if(!me||!myProfile)return;
     const p=myProfile;
