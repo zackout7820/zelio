@@ -42,6 +42,31 @@
 </div>
 <div class="modal" id="profileModal"><div class="modalcard"><h2>Personnaliser ton profil</h2><p class="muted">Modifie les informations visibles dans cet aperçu.</p><div class="stack"><label>Nom affiché<input class="field" id="editName" maxlength="32" placeholder="Ton nom"></label><label>Nom d’utilisateur<input class="field" id="editHandle" maxlength="24" placeholder="nomutilisateur"></label><label>Présentation<textarea class="field" id="editBio" maxlength="160" rows="3" placeholder="Parle un peu de toi…"></textarea></label><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="closeProfile()">Annuler</button><button class="btn primary" onclick="saveProfile()">Enregistrer</button></div></div></div></div>
 <div class="modal" id="commentsModal"><div class="modalcard"><h2>Commentaires</h2><div id="commentsList"></div><div style="display:flex;gap:8px;margin-top:12px"><input class="field" id="commentInput" maxlength="300" placeholder="Écrire un commentaire…" style="min-height:44px"><button class="btn primary" onclick="addComment()">Envoyer</button></div><div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeComments()">Fermer</button></div></div></div>
+
+<div class="username-gate" id="usernameGate" role="dialog" aria-modal="true" aria-labelledby="usernameGateTitle">
+  <div class="username-card">
+    <div class="brand" style="margin-bottom:15px"><div class="brandmark">Z</div><div>ZE<span>LIO</span></div></div>
+    <h2 id="usernameGateTitle">Choisis ton nom d’utilisateur</h2>
+    <p>Ton adresse courriel est confirmée ! Choisis maintenant ton identifiant unique pour terminer ton inscription.</p>
+    <label for="newZelioUsername">Nom d’utilisateur</label>
+    <div class="username-input"><span>@</span><input id="newZelioUsername" maxlength="20" autocomplete="username" placeholder="tonpseudo"></div>
+    <small>3 à 20 caractères : lettres, chiffres et _ uniquement.</small>
+    <div class="username-error" id="usernameGateError" aria-live="polite"></div>
+    <button class="btn primary" id="saveZelioUsernameBtn" onclick="saveZelioUsername()">Terminer mon inscription</button>
+  </div>
+</div>
+
+<style>
+.username-gate{position:fixed;inset:0;z-index:100;background:#050a08f2;display:none;place-items:center;padding:18px}
+.username-gate.open{display:grid}.username-card{width:min(440px,100%);background:#14211a;border:1px solid #38513f;border-radius:22px;padding:25px;box-shadow:0 25px 90px #000b}
+.username-card h2{margin:0 0 8px}.username-card p,.username-card small{color:#a9bbae;font-size:13px}
+.username-card label{display:block;font-size:13px;color:#c6d8ca;margin:18px 0 6px}
+.username-input{display:flex;align-items:center;background:#0d1712;border:1px solid #38513f;border-radius:12px;padding:0 12px}
+.username-input span{color:#9bb9a3;font-weight:800}
+.username-input input{width:100%;border:0;outline:0;background:transparent;color:#fff;padding:13px 8px;font:inherit}
+.username-card .btn{width:100%;margin-top:16px}.username-error{min-height:20px;color:#ffb4a9;font-size:12px;margin-top:8px}
+</style>
+
 <div class="toast" id="toast"></div>
 <script>
 function toast(message){
@@ -143,11 +168,62 @@ function searchEverywhere(value){
     return data;
   }
 
+  window.openUsernameSetup = function(){
+    const gate = document.getElementById('usernameGate');
+    if (gate) {
+      gate.classList.add('open');
+      setTimeout(() => document.getElementById('newZelioUsername')?.focus(), 50);
+    }
+  };
+
+  window.saveZelioUsername = async function(){
+    const input = document.getElementById('newZelioUsername');
+    const errorBox = document.getElementById('usernameGateError');
+    const button = document.getElementById('saveZelioUsernameBtn');
+    const username = (input?.value || '').trim().toLowerCase();
+    errorBox.textContent = '';
+    if (!/^[a-z0-9_]{3,20}$/.test(username) || username.startsWith('membre_')) {
+      errorBox.textContent = 'Choisis 3 à 20 caractères : lettres sans accent, chiffres ou _.';
+      return;
+    }
+    if (!currentUser || !currentProfile) {
+      errorBox.textContent = 'Reconnecte-toi pour terminer ton profil.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Vérification…';
+    try {
+      const {data, error} = await sb.from('profiles')
+        .update({username})
+        .eq('id', currentUser.id)
+        .select()
+        .single();
+      if (error) {
+        if (error.code === '23505') throw new Error('Ce nom d’utilisateur est déjà pris. Essaie-en un autre.');
+        throw error;
+      }
+      currentProfile = data;
+      document.getElementById('usernameGate').classList.remove('open');
+      tell('Ton nom d’utilisateur est enregistré !');
+      await syncAuth();
+    } catch(e) {
+      errorBox.textContent = e.message || 'Impossible d’enregistrer ce nom.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Terminer mon inscription';
+    }
+  };
+
   async function syncAuth(){
     const {data:{user}} = await sb.auth.getUser();
     currentUser = user;
     if (user) {
-      try { await loadProfile(); } catch(e) { console.error(e); tell('Erreur de chargement du profil : ' + e.message); }
+      try { await loadProfile(); } catch(e) { console.error(e); tell('Erreur de chargement du profil : ' + e.message); return; }
+      if (currentProfile?.username?.startsWith('membre_')) {
+        openUsernameSetup();
+        return;
+      }
+      document.getElementById('usernameGate')?.classList.remove('open');
       const button = document.querySelector('.topright .login');
       if (button) { button.textContent = 'Mon profil'; button.onclick = () => { go('profile'); }; }
       let logout = document.getElementById('zelioLogout');
