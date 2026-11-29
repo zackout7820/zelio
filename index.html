@@ -46,13 +46,13 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 
-</head>
+\n<style id="zelio-profile-video-style">.profile-video{width:100%;max-width:420px;margin:12px auto;border-radius:16px;overflow:hidden;background:#020604;aspect-ratio:9/16;max-height:70vh}.profile-video video{width:100%;height:100%;object-fit:contain;display:block}.video-upload{display:grid;gap:12px;margin:16px 0}</style>\n</head>
 <body>
 <header class="top"><div class="brand"><div class="brandmark">Z</div><div>ZE<span>LIO</span></div></div><div class="topright"><input class="search" id="globalSearch" placeholder="Rechercher sur ZELIO…" oninput="searchEverywhere(this.value)"><button class="btn ghost login" onclick="openProfile()">Mon profil</button><button class="btn primary" onclick="go('home');document.getElementById('postText').focus()">＋ Publier</button></div></header>
 <div class="layout">
 <aside class="sidebar panel"><div class="navlabel">Ton espace</div><nav class="nav">
 <button class="active" data-view="home" onclick="go('home')"><span class="navicon">⌂</span><span>Accueil</span></button>
-<button data-view="explore" onclick="go('explore')"><span class="navicon">⌕</span><span>Découvrir</span></button><button data-view="videos" onclick="go('videos')"><span class="navicon">▶</span><span>Vidéos</span></button>
+<button data-view="explore" onclick="go('explore')"><span class="navicon">⌕</span><span>Découvrir</span></button>
 <button data-view="notifications" onclick="go('notifications')"><span class="navicon">♧</span><span>Notifications</span></button>
 <button data-view="messages" onclick="go('messages')"><span class="navicon">✉</span><span>Messages</span></button>
 <button data-view="profile" onclick="go('profile')"><span class="navicon">◉</span><span>Mon profil</span></button>
@@ -64,11 +64,11 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <div class="compose panel"><div class="composehead"><div class="avatar" id="composerAvatar">Z</div><div><b>Quoi de neuf ?</b><div class="muted">Une idée, une photo, un moment à partager…</div></div></div><textarea id="postText" maxlength="1000" placeholder="Exprime-toi avec la communauté…"></textarea><div class="composefoot"><span class="muted">Jusqu’à 1 000 caractères</span><button class="btn primary" onclick="publish()">Publier</button></div></div>
 <div class="sectionhead"><h2>Fil d’actualité</h2><span class="muted">Les dernières publications</span></div><div id="feed"></div>
 </section>
-<section class="view" id="view-videos"><div class="sectionhead"><h2>ZELIO Vidéos</h2><span class="muted">Fais défiler les vidéos de la communauté</span></div><div class="video-upload panel"><div><b>Partager une vidéo</b><p class="muted">MP4, WEBM ou MOV · maximum 50 Mo</p></div><input id="zelioVideoCaption" class="field" maxlength="180" placeholder="Ajoute une description (facultatif)"><input id="zelioVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime"><button class="btn primary" id="zelioVideoUpload" onclick="zelioUploadVideo()">Publier ma vidéo</button><div id="zelioVideoStatus" class="muted" aria-live="polite"></div></div><div id="zelioVideoFeed" class="video-feed"><div class="panel empty">Connecte-toi pour découvrir les vidéos.</div></div></section>
+
 <section class="view" id="view-explore"><div class="sectionhead"><h2>Découvrir</h2><span class="muted">Explore la communauté</span></div><div class="panel" style="padding:16px"><input class="field" id="searchInput" placeholder="Rechercher une publication…" oninput="renderExplore()"><div id="exploreFeed" style="margin-top:14px"></div></div></section>
 <section class="view" id="view-notifications"><div class="panel empty"><h2>Tout est calme ici</h2><p>Tes notifications personnelles apparaîtront ici.</p></div></section>
 <section class="view" id="view-messages"><div class="panel empty"><h2>Messagerie</h2><p>Échange en privé avec les autres membres de ZELIO.</p></div></section>
-<section class="view" id="view-profile"><div class="panel profilebox"><div class="profilecover"></div><div class="profilehead"><div class="avatar big" id="profileAvatar">Z</div><div style="padding-bottom:8px"><div class="postname" id="profileName">Membre ZELIO</div><div class="handle" id="profileHandle">@membre</div><div class="muted" id="profileBio">Bienvenue sur mon profil.</div></div></div><div id="profileBadges" style="padding:0 6px 12px"></div><div class="stats"><div><b id="postCount">0</b><span>Publications</span></div><div><b>0</b><span>Abonnés</span></div><div><b>0</b><span>Abonnements</span></div></div><button class="btn" onclick="openProfile()">Modifier le profil</button></div><div class="sectionhead"><h2>Mes publications</h2></div><div id="myFeed"></div></section>
+<section class="view" id="view-profile"><div class="panel profilebox"><div class="profilecover"></div><div class="profilehead"><div class="avatar big" id="profileAvatar">Z</div><div style="padding-bottom:8px"><div class="postname" id="profileName">Membre ZELIO</div><div class="handle" id="profileHandle">@membre</div><div class="muted" id="profileBio">Bienvenue sur mon profil.</div></div></div><div id="profileBadges" style="padding:0 6px 12px"></div><div class="stats"><div><b id="postCount">0</b><span>Publications</span></div><div><b>0</b><span>Abonnés</span></div><div><b>0</b><span>Abonnements</span></div></div><button class="btn" onclick="openProfile()">Modifier le profil</button></div><div class="video-upload panel"><div><b>Publier une vidéo</b><p class="muted">Ta vidéo apparaîtra directement dans tes publications · MP4, WEBM ou MOV · maximum 50 Mo</p></div><input id="zelioVideoCaption" class="field" maxlength="180" placeholder="Ajoute une description (facultatif)"><input id="zelioVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime"><button class="btn primary" id="zelioVideoUpload" onclick="zelioUploadVideo()">Publier ma vidéo</button><div id="zelioVideoStatus" class="muted" aria-live="polite"></div></div><div class="sectionhead"><h2>Publications</h2></div><div id="myFeed"></div></section>
 </main>
 <aside class="rightcol">
 <div class="panel"><h3>À découvrir</h3><div class="trend"><b># Créativité</b><small>Montre tes idées au monde</small></div><div class="trend"><b># Musique</b><small>Fais découvrir tes sons</small></div><div class="trend"><b># Communauté</b><small>Rencontre de nouveaux membres</small></div></div>
@@ -323,8 +323,8 @@ function searchEverywhere(value){
     document.querySelector('#view-profile .stats').innerHTML = '<div><b>'+(postsCount||0)+'</b><span>Publications</span></div><div><b>'+(followers||0)+'</b><span>Abonnés</span></div><div><b>'+(following||0)+'</b><span>Abonnements</span></div>';
     const {data:badges} = await sb.from('user_badges').select('badge_id,badges(label,color)').eq('user_id',currentUser.id);
     document.getElementById('profileBadges').innerHTML = (badges||[]).map(x=>'<span class="badge">'+esc(x.badges?.label || x.badge_id)+'</span>').join('');
-    const own = (window.zelioPosts||[]).filter(p=>p.author_id===currentUser.id);
-    document.getElementById('myFeed').innerHTML = own.map(p=>'<div class="panel post"><div class="postbody">'+esc(p.content)+'</div></div>').join('') || '<div class="panel empty">Tes publications apparaîtront ici.</div>';
+    const {data:own} = await sb.from('posts').select('id,author_id,content,image_url,video_url,created_at,likes(user_id),comments(id)').eq('author_id',currentUser.id).order('created_at',{ascending:false});
+    document.getElementById('myFeed').innerHTML = (own||[]).map(p=>'<article class="panel post"><div class="postbody">'+esc(p.content||'')+'</div>'+(p.image_url?'<img class="real-post-image" src="'+esc(p.image_url)+'" alt="Image publiée">':'')+(p.video_url?'<div class="profile-video"><video src="'+esc(p.video_url)+'" controls playsinline preload="metadata"></video></div>':'')+'</article>').join('') || '<div class="panel empty">Tes publications apparaîtront ici.</div>';
   }
 
   window.renderFeed = loadRealFeed;
@@ -533,10 +533,10 @@ function searchEverywhere(value){
   function postCard(p){
     const pr=p.profiles||{}, liked=(p.likes||[]).some(x=>x.user_id===me?.id), own=me&&p.author_id===me.id;
     const badgeHtml=p.badgesHtml||'';
-    return '<article class="panel post"><div class="posthead">'+avatar(pr)+'<div class="postmeta"><div class="postname">'+esc2(pr.display_name||'Membre')+' '+badgeHtml+'</div><div class="handle">@'+esc2(pr.username||'membre')+' · '+esc2(timeLabel(p.created_at))+'</div></div></div><div class="postbody">'+esc2(p.content||'')+'</div>'+(p.image_url?'<img class="real-post-image" src="'+esc2(p.image_url)+'" alt="Image publiée">':'')+'<div class="postactions"><button class="'+(liked?'liked':'')+'" data-like="'+p.id+'">'+(liked?'♥':'♡')+' J’aime · '+(p.likes||[]).length+'</button><button data-comment="'+p.id+'">▢ Commenter · '+(p.comments||[]).length+'</button><button data-report-post="'+p.id+'">⚑ Signaler</button>'+(own?'<button class="social-danger" data-delete-post="'+p.id+'">Supprimer</button>':'')+'</div></article>';
+    return '<article class="panel post"><div class="posthead">'+avatar(pr)+'<div class="postmeta"><div class="postname">'+esc2(pr.display_name||'Membre')+' '+badgeHtml+'</div><div class="handle">@'+esc2(pr.username||'membre')+' · '+esc2(timeLabel(p.created_at))+'</div></div></div><div class="postbody">'+esc2(p.content||'')+'</div>'+(p.image_url?'<img class="real-post-image" src="'+esc2(p.image_url)+'" alt="Image publiée">':'')+(p.video_url?'<div class="profile-video"><video src="'+esc2(p.video_url)+'" controls playsinline preload="metadata"></video></div>':'')+'<div class="postactions"><button class="'+(liked?'liked':'')+'" data-like="'+p.id+'">'+(liked?'♥':'♡')+' J’aime · '+(p.likes||[]).length+'</button><button data-comment="'+p.id+'">▢ Commenter · '+(p.comments||[]).length+'</button><button data-report-post="'+p.id+'">⚑ Signaler</button>'+(own?'<button class="social-danger" data-delete-post="'+p.id+'">Supprimer</button>':'')+'</div></article>';
   }
   async function loadFeed(){
-    const {data,error}=await db.from('posts').select('id,author_id,content,image_url,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_url),likes(user_id),comments(id)').order('created_at',{ascending:false}).limit(50);
+    const {data,error}=await db.from('posts').select('id,author_id,content,image_url,video_url,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_url),likes(user_id),comments(id)').order('created_at',{ascending:false}).limit(50);
     if(error){say('Fil indisponible : '+error.message);return;}
     const posts=data||[];
     const badgeUsers=[...new Set(posts.map(p=>p.author_id))];
@@ -742,7 +742,7 @@ function searchEverywhere(value){
    const url=db.storage.from('zelio-media').getPublicUrl(path).data.publicUrl;
    const ins=await db.from('posts').insert({author_id:user.id,content:caption,video_url:url});if(ins.error)throw ins.error;
    $('zelioVideoFile').value='';$('zelioVideoCaption').value='';$('zelioVideoStatus').textContent='Ta vidéo est publiée !';
-   await window.zelioLoadVideos();window.zelioReloadFeed?.();
+   await window.renderAll?.();window.zelioReloadFeed?.();
   }catch(e){$('zelioVideoStatus').textContent='Publication impossible : '+e.message;}
   finally{busy=false;btn.disabled=false;btn.textContent='Publier ma vidéo';}
  };
