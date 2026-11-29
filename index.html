@@ -76,4 +76,282 @@ function renderBadgeOptions(){document.getElementById('badgeOptions').innerHTML=
 function saveBadges(){data.badges=[...document.querySelectorAll('#badgeOptions input:checked')].map(x=>x.value);save();renderAll();toast('Badges mis à jour dans cet aperçu.')}
 renderAll();
 </script>
+
+<!-- Connexion à la vraie base de données ZELIO -->
+<style>
+.auth-modal{position:fixed;inset:0;z-index:80;background:#050a08eF;display:none;place-items:center;padding:18px}
+.auth-modal.open{display:grid}.auth-card{width:min(430px,100%);background:#14211a;border:1px solid #38513f;border-radius:22px;padding:24px;box-shadow:0 25px 90px #000b}
+.auth-card h2{margin:0 0 6px}.auth-card p{color:#a9bbae;font-size:13px}.auth-card input{width:100%;margin:7px 0 12px;background:#0d1712;border:1px solid #2b4035;border-radius:12px;padding:12px;color:#fff}
+.auth-actions{display:flex;gap:8px;flex-wrap:wrap}.auth-error{color:#ffb4a9;min-height:20px;font-size:12px}
+.real-post-image{width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:10px}
+.account-pill{font-size:12px;color:#b9d8c2;margin-right:4px}
+</style>
+<div class="auth-modal" id="authGate"><div class="auth-card">
+  <div class="brand" style="margin-bottom:15px"><div class="brandmark">Z</div><div>ZE<span>LIO</span></div></div>
+  <h2 id="authTitle">Bienvenue sur ZELIO</h2>
+  <p id="authIntro">Connecte-toi pour publier et rejoindre la communauté.</p>
+  <label class="muted">Nom affiché <input id="authName" autocomplete="name" maxlength="60" placeholder="Ton nom"></label>
+  <label class="muted">Adresse courriel <input id="authEmail" type="email" autocomplete="email" placeholder="toi@exemple.com"></label>
+  <label class="muted">Mot de passe <input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="8 caractères minimum"></label>
+  <div class="auth-error" id="authError"></div>
+  <div class="auth-actions"><button class="btn primary" id="authSubmit" onclick="zelioAuthSubmit()">Créer mon compte</button><button class="btn" onclick="zelioSwitchAuth()">J’ai déjà un compte</button></div>
+  <p style="margin-top:15px">Utilise un courriel auquel tu as accès. Ne partage jamais ton mot de passe.</p>
+  <button class="btn ghost" style="width:100%" onclick="document.getElementById('authGate').classList.remove('open')">Fermer</button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://mvpgfdoetqyalomqawyj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Te1yqtqqygSrr3rWxVLZ-g_X9cyZs6n';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.zelioDB = sb;
+  let currentUser = null, currentProfile = null, authMode = 'signup', activeConversation = null;
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const initials2 = s => (String(s || 'Z').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2) || 'Z').toUpperCase();
+  const tell = s => typeof toast === 'function' ? toast(s) : alert(s);
+  const requireUser = () => { if (!currentUser) { openZelioAuth(); return false; } return true; };
+
+  window.openZelioAuth = function(){ document.getElementById('authGate').classList.add('open'); };
+  window.zelioSwitchAuth = function(){
+    authMode = authMode === 'signup' ? 'signin' : 'signup';
+    document.getElementById('authTitle').textContent = authMode === 'signup' ? 'Créer ton compte' : 'Content de te revoir';
+    document.getElementById('authIntro').textContent = authMode === 'signup' ? 'Rejoins ZELIO gratuitement.' : 'Connecte-toi à ton compte ZELIO.';
+    document.getElementById('authName').style.display = authMode === 'signup' ? 'block' : 'none';
+    document.getElementById('authSubmit').textContent = authMode === 'signup' ? 'Créer mon compte' : 'Se connecter';
+    document.querySelector('#authGate .auth-actions .btn:not(.primary)').textContent = authMode === 'signup' ? 'J’ai déjà un compte' : 'Créer un compte';
+    document.getElementById('authError').textContent = '';
+  };
+  window.zelioAuthSubmit = async function(){
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const displayName = document.getElementById('authName').value.trim() || 'Membre';
+    const errorBox = document.getElementById('authError');
+    errorBox.textContent = '';
+    if (!email || password.length < 8) { errorBox.textContent = 'Entre un courriel valide et un mot de passe de 8 caractères minimum.'; return; }
+    const button = document.getElementById('authSubmit'); button.disabled = true; button.textContent = 'Patiente…';
+    try {
+      if (authMode === 'signup') {
+        const {data, error} = await sb.auth.signUp({email, password, options:{data:{display_name:displayName}, emailRedirectTo:location.origin}});
+        if (error) throw error;
+        if (!data.session) { errorBox.textContent = 'Compte créé ! Vérifie ta boîte courriel pour confirmer ton adresse, puis connecte-toi.'; return; }
+      } else {
+        const {error} = await sb.auth.signInWithPassword({email, password});
+        if (error) throw error;
+      }
+      document.getElementById('authGate').classList.remove('open');
+      tell('Connexion réussie !');
+    } catch(e) { errorBox.textContent = e.message || 'Impossible de se connecter.'; }
+    finally { button.disabled = false; button.textContent = authMode === 'signup' ? 'Créer mon compte' : 'Se connecter'; }
+  };
+
+  async function loadProfile(){
+    if (!currentUser) return null;
+    let {data, error} = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      const username = 'membre_' + currentUser.id.slice(0,8);
+      const result = await sb.from('profiles').insert({id:currentUser.id, username, display_name:currentUser.user_metadata?.display_name || 'Membre'}).select().single();
+      if (result.error) throw result.error;
+      data = result.data;
+    }
+    currentProfile = data;
+    return data;
+  }
+
+  async function syncAuth(){
+    const {data:{user}} = await sb.auth.getUser();
+    currentUser = user;
+    if (user) {
+      try { await loadProfile(); } catch(e) { console.error(e); tell('Erreur de chargement du profil : ' + e.message); }
+      const button = document.querySelector('.topright .login');
+      if (button) { button.textContent = 'Mon profil'; button.onclick = () => { go('profile'); }; }
+      document.getElementById('composerAvatar').textContent = initials2(currentProfile?.display_name);
+      await loadRealFeed();
+      await renderRealProfile();
+    } else {
+      currentProfile = null;
+      const button = document.querySelector('.topright .login');
+      if (button) { button.textContent = 'Se connecter'; button.onclick = openZelioAuth; }
+      renderGuestFeed();
+    }
+  }
+
+  function renderGuestFeed(){
+    const box = document.getElementById('feed');
+    box.innerHTML = '<div class="panel empty"><h3>Bienvenue sur ZELIO</h3><p>Connecte-toi pour découvrir les vraies publications des membres.</p><button class="btn primary" onclick="openZelioAuth()">Se connecter / Créer un compte</button></div>';
+    document.getElementById('myFeed').innerHTML = '<div class="panel empty">Connecte-toi pour voir ton profil.</div>';
+  }
+
+  async function loadRealFeed(){
+    if (!currentUser) return renderGuestFeed();
+    const {data, error} = await sb.from('posts')
+      .select('id,author_id,content,image_url,created_at,profiles!posts_author_id_fkey(username,display_name,avatar_url),likes(user_id),comments(id)')
+      .order('created_at',{ascending:false}).limit(40);
+    if (error) { console.error(error); tell('Impossible de charger le fil : ' + error.message); return; }
+    window.zelioPosts = data || [];
+    const html = window.zelioPosts.map(p => {
+      const profile = p.profiles || {};
+      const liked = (p.likes || []).some(x => x.user_id === currentUser.id);
+      const name = profile.display_name || 'Membre';
+      const when = new Date(p.created_at).toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'short'});
+      return '<article class="panel post"><div class="posthead"><div class="avatar">'+esc(initials2(name))+'</div><div class="postmeta"><div class="postname">'+esc(name)+'</div><div class="handle">@'+esc(profile.username || 'membre')+' · '+esc(when)+'</div></div></div><div class="postbody">'+esc(p.content)+'</div>'+(p.image_url?'<img class="real-post-image" src="'+esc(p.image_url)+'" alt="Image de publication">':'')+'<div class="postactions"><button class="'+(liked?'liked':'')+'" onclick="zelioLike(\''+p.id+'\','+liked+')">'+(liked?'♥':'♡')+' J’aime · '+(p.likes||[]).length+'</button><button onclick="zelioComments(\''+p.id+'\')">▢ Commenter · '+(p.comments||[]).length+'</button></div></article>';
+    }).join('');
+    document.getElementById('feed').innerHTML = html || '<div class="panel empty">Aucune publication pour le moment. Sois le premier à publier !</div>';
+    const search = document.getElementById('searchInput');
+    if (search && search.value) renderRealExplore();
+  }
+
+  function renderRealExplore(){
+    const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+    const rows = (window.zelioPosts || []).filter(p => ((p.content||'')+' '+(p.profiles?.display_name||'')+' '+(p.profiles?.username||'')).toLowerCase().includes(q));
+    document.getElementById('exploreFeed').innerHTML = rows.map(p => '<div class="panel post"><b>'+esc(p.profiles?.display_name||'Membre')+'</b><div class="postbody">'+esc(p.content)+'</div></div>').join('') || '<div class="empty">Aucun résultat.</div>';
+  }
+
+  async function renderRealProfile(){
+    if (!currentUser || !currentProfile) return;
+    const {count:postsCount} = await sb.from('posts').select('*',{count:'exact',head:true}).eq('author_id',currentUser.id);
+    const {count:followers} = await sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',currentUser.id);
+    const {count:following} = await sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',currentUser.id);
+    document.getElementById('profileName').textContent = currentProfile.display_name;
+    document.getElementById('profileHandle').textContent = '@'+currentProfile.username;
+    document.getElementById('profileBio').textContent = currentProfile.bio || '';
+    document.getElementById('profileAvatar').textContent = initials2(currentProfile.display_name);
+    document.getElementById('composerAvatar').textContent = initials2(currentProfile.display_name);
+    document.getElementById('postCount').textContent = postsCount || 0;
+    document.querySelector('#view-profile .stats').innerHTML = '<div><b>'+(postsCount||0)+'</b><span>Publications</span></div><div><b>'+(followers||0)+'</b><span>Abonnés</span></div><div><b>'+(following||0)+'</b><span>Abonnements</span></div>';
+    const {data:badges} = await sb.from('user_badges').select('badge_id,badges(label,color)').eq('user_id',currentUser.id);
+    document.getElementById('profileBadges').innerHTML = (badges||[]).map(x=>'<span class="badge">'+esc(x.badges?.label || x.badge_id)+'</span>').join('');
+    const own = (window.zelioPosts||[]).filter(p=>p.author_id===currentUser.id);
+    document.getElementById('myFeed').innerHTML = own.map(p=>'<div class="panel post"><div class="postbody">'+esc(p.content)+'</div></div>').join('') || '<div class="panel empty">Tes publications apparaîtront ici.</div>';
+  }
+
+  window.renderFeed = loadRealFeed;
+  window.renderExplore = renderRealExplore;
+  window.renderProfile = renderRealProfile;
+  window.renderAll = async function(){ await loadRealFeed(); await renderRealProfile(); renderRealExplore(); };
+
+  window.publish = async function(){
+    if (!requireUser()) return;
+    const field = document.getElementById('postText'), content = field.value.trim();
+    if (!content) return tell('Écris quelque chose avant de publier.');
+    const {error} = await sb.from('posts').insert({author_id:currentUser.id,content});
+    if (error) return tell('Publication impossible : '+error.message);
+    field.value=''; await loadRealFeed(); await renderRealProfile(); tell('Publication publiée !');
+  };
+  window.zelioLike = async function(postId, liked){
+    if (!requireUser()) return;
+    const result = liked
+      ? await sb.from('likes').delete().eq('post_id',postId).eq('user_id',currentUser.id)
+      : await sb.from('likes').insert({post_id:postId,user_id:currentUser.id});
+    if (result.error && result.error.code !== '23505') return tell('Action impossible : '+result.error.message);
+    await loadRealFeed();
+  };
+  window.likePost = async function(id){
+    const p=(window.zelioPosts||[]).find(x=>x.id===id); if(!p)return;
+    await window.zelioLike(id,(p.likes||[]).some(x=>x.user_id===currentUser?.id));
+  };
+  window.zelioComments = async function(postId){
+    if (!requireUser()) return;
+    commentId = postId;
+    const {data,error}=await sb.from('comments').select('id,content,created_at,profiles!comments_author_id_fkey(display_name)').eq('post_id',postId).order('created_at');
+    if(error)return tell('Commentaires indisponibles : '+error.message);
+    document.getElementById('commentsList').innerHTML=(data||[]).map(c=>'<div style="padding:10px 0;border-bottom:1px solid #263b31"><b>'+esc(c.profiles?.display_name||'Membre')+'</b><div>'+esc(c.content)+'</div></div>').join('')||'<p class="muted">Pas encore de commentaire.</p>';
+    document.getElementById('commentsModal').classList.add('open');
+  };
+  window.openComments = window.zelioComments;
+  window.addComment = async function(){
+    if (!requireUser()) return;
+    const content=document.getElementById('commentInput').value.trim();
+    if(!content||!commentId)return;
+    const {error}=await sb.from('comments').insert({post_id:commentId,author_id:currentUser.id,content});
+    if(error)return tell('Commentaire impossible : '+error.message);
+    document.getElementById('commentInput').value='';
+    await window.zelioComments(commentId); await loadRealFeed(); tell('Commentaire envoyé.');
+  };
+  window.saveProfile = async function(){
+    if(!requireUser())return;
+    const display_name=document.getElementById('editName').value.trim();
+    const username=document.getElementById('editHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'').toLowerCase();
+    const bio=document.getElementById('editBio').value.trim();
+    if(display_name.length<1||username.length<3)return tell('Le nom doit être rempli et le pseudo doit contenir au moins 3 caractères.');
+    const {data,error}=await sb.from('profiles').update({display_name,username,bio,updated_at:new Date().toISOString()}).eq('id',currentUser.id).select().single();
+    if(error)return tell('Modification impossible : '+error.message);
+    currentProfile=data; closeProfile(); await renderRealProfile(); tell('Profil enregistré dans ZELIO.');
+  };
+  window.openProfile = function(){
+    if(!requireUser())return;
+    document.getElementById('editName').value=currentProfile?.display_name||'';
+    document.getElementById('editHandle').value=currentProfile?.username||'';
+    document.getElementById('editBio').value=currentProfile?.bio||'';
+    document.getElementById('profileModal').classList.add('open');
+  };
+
+  window.go = function(v){
+    document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
+    document.getElementById('view-'+v).classList.add('active');
+    document.querySelectorAll('.nav button').forEach(e=>e.classList.toggle('active',e.dataset.view===v));
+    if(v==='profile')renderRealProfile();
+    if(v==='explore')renderRealExplore();
+    if(v==='messages' || v==='notifications') {
+      if(!currentUser){openZelioAuth();return;}
+      if(v==='messages')renderMessages();
+      if(v==='notifications')renderNotifications();
+    }
+    if(v==='admin')renderAdmin();
+  };
+
+  async function renderAdmin(){
+    if(!requireUser())return;
+    const {data,error}=await sb.from('admin_users').select('role').eq('user_id',currentUser.id).maybeSingle();
+    const section=document.getElementById('view-admin');
+    if(error || !data){section.innerHTML='<div class="panel empty"><h2>Accès réservé</h2><p>Le panneau de gestion est réservé aux administrateurs autorisés de ZELIO.</p></div>';return;}
+    section.innerHTML='<div class="panel" style="padding:18px"><h2>Administration ZELIO</h2><p>Rôle : '+esc(data.role)+'</p><p>La gestion complète des badges et signalements sera ajoutée dans la prochaine étape.</p></div>';
+  }
+  async function renderNotifications(){
+    const section=document.getElementById('view-notifications');
+    const {data,error}=await sb.from('notifications').select('*').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
+    section.innerHTML='<div class="sectionhead"><h2>Notifications</h2></div><div class="panel" style="padding:18px">'+(error?esc(error.message):(data||[]).map(n=>'<div class="trend">'+esc(n.content||'Nouvelle notification')+'<small>'+new Date(n.created_at).toLocaleString('fr-CA')+'</small></div>').join('')||'<div class="empty">Tu n’as pas encore de notification.</div>')+'</div>';
+  }
+  async function renderMessages(){
+    const section=document.getElementById('view-messages');
+    section.innerHTML='<div class="sectionhead"><h2>Messages privés</h2></div><div class="panel" style="padding:18px"><label class="muted">Démarrer une conversation avec un pseudo</label><div style="display:flex;gap:8px;margin:8px 0 16px"><input class="field" id="newChatUser" placeholder="pseudo" style="min-height:44px"><button class="btn primary" onclick="zelioStartChat()">Ouvrir</button></div><div id="chatList">Chargement…</div><div id="chatThread"></div></div>';
+    const {data,error}=await sb.from('conversations').select('*').or('participant_one.eq.'+currentUser.id+',participant_two.eq.'+currentUser.id).order('created_at',{ascending:false});
+    if(error){document.getElementById('chatList').textContent=error.message;return;}
+    const ids=(data||[]).map(c=>c.participant_one===currentUser.id?c.participant_two:c.participant_one);
+    const {data:people}=ids.length?await sb.from('profiles').select('id,username,display_name').in('id',ids):{data:[]};
+    document.getElementById('chatList').innerHTML=(data||[]).map(c=>{const id=c.participant_one===currentUser.id?c.participant_two:c.participant_one;const p=(people||[]).find(x=>x.id===id);return '<button class="btn" style="margin:4px" onclick="zelioOpenChat(\''+c.id+'\')">'+esc(p?.display_name||p?.username||'Membre')+'</button>';}).join('')||'<p class="muted">Aucune conversation pour le moment.</p>';
+  }
+  window.zelioStartChat=async function(){
+    const username=document.getElementById('newChatUser').value.trim().replace(/^@/,'').toLowerCase();
+    if(!username)return;
+    const {data:person,error}=await sb.from('profiles').select('id').eq('username',username).maybeSingle();
+    if(error||!person)return tell('Pseudo introuvable.');
+    if(person.id===currentUser.id)return tell('Tu ne peux pas démarrer une conversation avec toi-même.');
+    let {data:conv}=await sb.from('conversations').select('*').eq('participant_one',currentUser.id).eq('participant_two',person.id).maybeSingle();
+    if(!conv){const res=await sb.from('conversations').select('*').eq('participant_one',person.id).eq('participant_two',currentUser.id).maybeSingle();conv=res.data;}
+    if(!conv){const res=await sb.from('conversations').insert({participant_one:currentUser.id,participant_two:person.id}).select().single();if(res.error)return tell(res.error.message);conv=res.data;}
+    await renderMessages(); await window.zelioOpenChat(conv.id);
+  };
+  window.zelioOpenChat=async function(id){
+    activeConversation=id;
+    const {data,error}=await sb.from('messages').select('id,content,sender_id,created_at').eq('conversation_id',id).order('created_at');
+    if(error)return tell(error.message);
+    document.getElementById('chatThread').innerHTML='<div style="border-top:1px solid #263b31;margin-top:15px;padding-top:15px">'+(data||[]).map(m=>'<div class="trend"><b>'+(m.sender_id===currentUser.id?'Toi':'Membre')+'</b><div>'+esc(m.content)+'</div></div>').join('')+'<div style="display:flex;gap:8px;margin-top:10px"><input id="chatMessage" class="field" placeholder="Écrire un message…" style="min-height:44px"><button class="btn primary" onclick="zelioSendMessage()">Envoyer</button></div></div>';
+  };
+  window.zelioSendMessage=async function(){
+    const content=document.getElementById('chatMessage').value.trim();if(!content||!activeConversation)return;
+    const {error}=await sb.from('messages').insert({conversation_id:activeConversation,sender_id:currentUser.id,content});
+    if(error)return tell('Message non envoyé : '+error.message);
+    await window.zelioOpenChat(activeConversation);
+  };
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    currentUser = session?.user || null;
+    setTimeout(syncAuth,0);
+  });
+  syncAuth();
+})();
+</script>
+
 </body></html>
