@@ -53,6 +53,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <aside class="sidebar panel"><div class="navlabel">Ton espace</div><nav class="nav">
 <button class="active" data-view="home" onclick="go('home')"><span class="navicon">⌂</span><span>Accueil</span></button>
 <button data-view="explore" onclick="go('explore')"><span class="navicon">⌕</span><span>Découvrir</span></button>
+<button data-view="videos" onclick="go('videos')"><span class="navicon">▶</span><span>Vidéos</span></button>
 <button data-view="notifications" onclick="go('notifications')"><span class="navicon">♧</span><span>Notifications</span></button>
 <button data-view="messages" onclick="go('messages')"><span class="navicon">✉</span><span>Messages</span></button>
 <button data-view="profile" onclick="go('profile')"><span class="navicon">◉</span><span>Mon profil</span></button>
@@ -65,6 +66,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <div class="sectionhead"><h2>Fil d’actualité</h2><span class="muted">Les dernières publications</span></div><div id="feed"></div>
 </section>
 
+<section class="view" id="view-videos"><div class="sectionhead"><h2>Vidéos</h2><span class="muted">Découvre les vidéos de la communauté</span></div><div id="zelioVideoFeed" class="video-feed"><div class="panel empty">Chargement des vidéos…</div></div></section>
 <section class="view" id="view-explore"><div class="sectionhead"><h2>Découvrir</h2><span class="muted">Explore la communauté</span></div><div class="panel" style="padding:16px"><input class="field" id="searchInput" placeholder="Rechercher une publication…" oninput="renderExplore()"><div id="exploreFeed" style="margin-top:14px"></div></div></section>
 <section class="view" id="view-notifications"><div class="panel empty"><h2>Tout est calme ici</h2><p>Tes notifications personnelles apparaîtront ici.</p></div></section>
 <section class="view" id="view-messages"><div class="panel empty"><h2>Messagerie</h2><p>Échange en privé avec les autres membres de ZELIO.</p></div></section>
@@ -749,9 +751,7 @@ function searchEverywhere(value){
  const priorGo=window.go;
  if(priorGo)window.go=function(v){
   priorGo(v);
-  if(v==='videos'){
-   const view=$('view-videos');if(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x===view));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view==='videos'));window.zelioLoadVideos();}
-  }
+  if(v==='videos')window.zelioLoadVideos();
  };
 })();
 </script>
