@@ -16,7 +16,7 @@
 <div class="layout">
 <aside class="sidebar panel"><div class="navlabel">Ton espace</div><nav class="nav">
 <button class="active" data-view="home" onclick="go('home')"><span class="navicon">⌂</span><span>Accueil</span></button>
-<button data-view="explore" onclick="go('explore')"><span class="navicon">⌕</span><span>Découvrir</span></button>
+<button data-view="explore" onclick="go('explore')"><span class="navicon">⌕</span><span>Découvrir</span></button><button data-view="videos" onclick="go('videos')"><span class="navicon">▶</span><span>Vidéos</span></button>
 <button data-view="notifications" onclick="go('notifications')"><span class="navicon">♧</span><span>Notifications</span></button>
 <button data-view="messages" onclick="go('messages')"><span class="navicon">✉</span><span>Messages</span></button>
 <button data-view="profile" onclick="go('profile')"><span class="navicon">◉</span><span>Mon profil</span></button>
@@ -28,6 +28,7 @@
 <div class="compose panel"><div class="composehead"><div class="avatar" id="composerAvatar">Z</div><div><b>Quoi de neuf ?</b><div class="muted">Une idée, une photo, un moment à partager…</div></div></div><textarea id="postText" maxlength="1000" placeholder="Exprime-toi avec la communauté…"></textarea><div class="composefoot"><span class="muted">Jusqu’à 1 000 caractères</span><button class="btn primary" onclick="publish()">Publier</button></div></div>
 <div class="sectionhead"><h2>Fil d’actualité</h2><span class="muted">Les dernières publications</span></div><div id="feed"></div>
 </section>
+<section class="view" id="view-videos"><div class="sectionhead"><h2>ZELIO Vidéos</h2><span class="muted">Fais défiler les vidéos de la communauté</span></div><div class="video-upload panel"><div><b>Partager une vidéo</b><p class="muted">MP4, WEBM ou MOV · maximum 50 Mo</p></div><input id="zelioVideoCaption" class="field" maxlength="180" placeholder="Ajoute une description (facultatif)"><input id="zelioVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime"><button class="btn primary" id="zelioVideoUpload" onclick="zelioUploadVideo()">Publier ma vidéo</button><div id="zelioVideoStatus" class="muted" aria-live="polite"></div></div><div id="zelioVideoFeed" class="video-feed"><div class="panel empty">Connecte-toi pour découvrir les vidéos.</div></div></section>
 <section class="view" id="view-explore"><div class="sectionhead"><h2>Découvrir</h2><span class="muted">Explore la communauté</span></div><div class="panel" style="padding:16px"><input class="field" id="searchInput" placeholder="Rechercher une publication…" oninput="renderExplore()"><div id="exploreFeed" style="margin-top:14px"></div></div></section>
 <section class="view" id="view-notifications"><div class="panel empty"><h2>Tout est calme ici</h2><p>Tes notifications personnelles apparaîtront ici.</p></div></section>
 <section class="view" id="view-messages"><div class="panel empty"><h2>Messagerie</h2><p>Échange en privé avec les autres membres de ZELIO.</p></div></section>
@@ -664,4 +665,58 @@ function searchEverywhere(value){
 })();
 </script>
 
+<style>
+.video-upload{display:grid;gap:10px;margin-bottom:18px}.video-upload input[type=file]{max-width:100%;color:#b9cabe}
+.video-feed{display:flex;flex-direction:column;align-items:center;gap:20px}
+.video-card{width:min(100%,520px);padding:14px;border:1px solid #2b4035;border-radius:18px;background:#101b16;scroll-snap-align:start}
+.video-card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.video-player-wrap{width:100%;max-height:78vh;aspect-ratio:9/16;background:#030605;border-radius:14px;overflow:hidden}
+.video-player-wrap video{width:100%;height:100%;object-fit:contain;background:#030605}
+.video-caption{padding:10px 2px;color:#e8f1ea;white-space:pre-wrap;overflow-wrap:anywhere}
+.video-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(min-width:800px){#view-videos.active .video-feed{max-height:calc(100vh - 230px);overflow-y:auto;scroll-snap-type:y mandatory;padding:4px 8px 24px}#view-videos.active .video-card{scroll-snap-stop:always}}
+</style>
+<script>
+(function(){
+ const db=window.zelioDB;if(!db)return;
+ const $=id=>document.getElementById(id);let busy=false;
+ async function getUser(){const r=await db.auth.getUser();return r.data?.user||null;}
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ window.zelioLoadVideos=async function(){
+  const box=$('zelioVideoFeed');if(!box)return;
+  const {data,error}=await db.from('posts').select('id,author_id,content,video_url,created_at,profiles!posts_author_id_fkey(username,display_name,avatar_url),likes(user_id),comments(id)').not('video_url','is',null).order('created_at',{ascending:false}).limit(60);
+  if(error){box.textContent='Impossible de charger les vidéos : '+error.message;return;}
+  const user=await getUser();
+  box.innerHTML=(data||[]).map(p=>{
+   const pr=p.profiles||{},name=pr.display_name||'Membre',liked=(p.likes||[]).some(x=>x.user_id===user?.id);
+   return '<article class="video-card"><div class="video-card-head"><div class="avatar">'+esc(name.slice(0,1).toUpperCase())+'</div><div><b>'+esc(name)+'</b><div class="handle">@'+esc(pr.username||'membre')+' · '+new Date(p.created_at).toLocaleDateString('fr-CA')+'</div></div></div><div class="video-player-wrap"><video src="'+esc(p.video_url)+'" controls playsinline preload="metadata"></video></div>'+(p.content?'<div class="video-caption">'+esc(p.content)+'</div>':'')+'<div class="video-actions"><button class="'+(liked?'liked':'')+'" onclick="zelioLike(\''+p.id+'\','+liked+')">'+(liked?'♥':'♡')+' J’aime · '+(p.likes||[]).length+'</button><button onclick="zelioComments(\''+p.id+'\')">Commenter · '+(p.comments||[]).length+'</button></div></article>';
+  }).join('')||'<div class="panel empty">Aucune vidéo pour le moment. Sois le premier à en publier une !</div>';
+ };
+ window.zelioUploadVideo=async function(){
+  if(busy)return;const user=await getUser();if(!user){window.openZelioAuth?.();return;}
+  const file=$('zelioVideoFile')?.files?.[0],caption=$('zelioVideoCaption')?.value.trim()||'';
+  if(!file){$('zelioVideoStatus').textContent='Choisis une vidéo avant de publier.';return;}
+  if(!['video/mp4','video/webm','video/quicktime'].includes(file.type)){$('zelioVideoStatus').textContent='Format accepté : MP4, WEBM ou MOV.';return;}
+  if(file.size>50*1024*1024){$('zelioVideoStatus').textContent='La vidéo dépasse la limite de 50 Mo.';return;}
+  busy=true;const btn=$('zelioVideoUpload');btn.disabled=true;btn.textContent='Envoi en cours…';$('zelioVideoStatus').textContent='Téléversement de la vidéo…';
+  try{
+   const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'');
+   const path=user.id+'/videos/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+   const up=await db.storage.from('zelio-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+   const url=db.storage.from('zelio-media').getPublicUrl(path).data.publicUrl;
+   const ins=await db.from('posts').insert({author_id:user.id,content:caption,video_url:url});if(ins.error)throw ins.error;
+   $('zelioVideoFile').value='';$('zelioVideoCaption').value='';$('zelioVideoStatus').textContent='Ta vidéo est publiée !';
+   await window.zelioLoadVideos();window.zelioReloadFeed?.();
+  }catch(e){$('zelioVideoStatus').textContent='Publication impossible : '+e.message;}
+  finally{busy=false;btn.disabled=false;btn.textContent='Publier ma vidéo';}
+ };
+ const priorGo=window.go;
+ if(priorGo)window.go=function(v){
+  priorGo(v);
+  if(v==='videos'){
+   const view=$('view-videos');if(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x===view));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view==='videos'));window.zelioLoadVideos();}
+  }
+ };
+})();
+</script>
 </body></html>
