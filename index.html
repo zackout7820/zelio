@@ -46,7 +46,14 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 
-\n<style id="zelio-profile-video-style">.profile-video{width:100%;max-width:420px;margin:12px auto;border-radius:16px;overflow:hidden;background:#020604;aspect-ratio:9/16;max-height:70vh}.profile-video video{width:100%;height:100%;object-fit:contain;display:block}.video-upload{display:grid;gap:12px;margin:16px 0}</style>\n</head>
+\n<style id="zelio-profile-video-style">.profile-video{width:100%;max-width:420px;margin:12px auto;border-radius:16px;overflow:hidden;background:#020604;aspect-ratio:9/16;max-height:70vh}.profile-video video{width:100%;height:100%;object-fit:contain;display:block}.video-upload{display:grid;gap:12px;margin:16px 0}</style>\n<style id="zelio-category-sections">
+.category-pick{display:grid;gap:7px;margin:10px 0}.category-pick label{font-size:12px;color:#a9c4b1}.category-pick select{max-width:260px}
+.category-hero{display:flex;align-items:center;gap:18px;padding:22px;border:1px solid #31513d;border-radius:20px;margin:12px 0 18px;background:linear-gradient(120deg,#183526,#101a15 70%)}
+.category-hero p{margin:5px 0 0;color:#a9bbae;font-size:13px}.category-symbol{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#b8edc71a;color:#b8edc7;font-size:30px}
+.music-hero{background:linear-gradient(120deg,#1c2b46,#101a15 75%);border-color:#344c70}.music-hero .category-symbol{color:#a9caff;background:#a9caff1a}
+.category-feed{display:grid;gap:13px}
+@media(max-width:650px){.category-hero{padding:16px}.category-symbol{width:48px;height:48px}}
+</style></head>
 <body>
 <header class="top"><div class="brand"><div class="brandmark">Z</div><div>ZE<span>LIO</span></div></div><div class="topright"><input class="search" id="globalSearch" placeholder="Rechercher sur ZELIO…" oninput="searchEverywhere(this.value)"><button class="btn ghost login" onclick="openProfile()">Mon profil</button><button class="btn primary" onclick="go('home');document.getElementById('postText').focus()">＋ Publier</button></div></header>
 <div class="layout">
@@ -54,6 +61,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <button class="active" data-view="home" onclick="go('home')"><span class="navicon">⌂</span><span>Accueil</span></button>
 <button data-view="explore" onclick="go('explore')"><span class="navicon">⌕</span><span>Découvrir</span></button>
 <button data-view="videos" onclick="go('videos')"><span class="navicon">▶</span><span>Vidéos</span></button>
+<button data-view="art" onclick="go('art')"><span class="navicon">✦</span><span>Art</span></button>
+<button data-view="musique" onclick="go('musique')"><span class="navicon">♫</span><span>Musique</span></button>
 <button data-view="notifications" onclick="go('notifications')"><span class="navicon">♧</span><span>Notifications</span></button>
 <button data-view="messages" onclick="go('messages')"><span class="navicon">✉</span><span>Messages</span></button>
 <button data-view="profile" onclick="go('profile')"><span class="navicon">◉</span><span>Mon profil</span></button>
@@ -62,11 +71,13 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <main class="main">
 <section class="view active" id="view-home">
 <div class="welcome panel"><div class="eyebrow">Ton réseau, tes découvertes</div><h1>Bienvenue dans ton nouvel espace.</h1><p>Partage ce qui t’inspire. Découvre des créateurs. Fais grandir ta communauté.</p><button class="btn primary" onclick="document.getElementById('postText').focus()">Créer une publication&nbsp; ↗</button></div>
-<div class="compose panel"><div class="composehead"><div class="avatar" id="composerAvatar">Z</div><div><b>Quoi de neuf ?</b><div class="muted">Une idée, une photo, un moment à partager…</div></div></div><textarea id="postText" maxlength="1000" placeholder="Exprime-toi avec la communauté…"></textarea><div class="composefoot"><span class="muted">Jusqu’à 1 000 caractères</span><button class="btn primary" onclick="publish()">Publier</button></div></div>
+<div class="compose panel"><div class="composehead"><div class="avatar" id="composerAvatar">Z</div><div><b>Quoi de neuf ?</b><div class="muted">Une idée, une photo, un moment à partager…</div></div></div><textarea id="postText" maxlength="1000" placeholder="Exprime-toi avec la communauté…"></textarea><div class="category-pick"><label for="postCategory">Publier dans une catégorie</label><select id="postCategory" class="field"><option value="general">Général</option><option value="art">Art</option><option value="musique">Musique</option></select></div><div class="composefoot"><span class="muted">Jusqu’à 1 000 caractères</span><button class="btn primary" onclick="publish()">Publier</button></div></div>
 <div class="sectionhead"><h2>Fil d’actualité</h2><span class="muted">Les dernières publications</span></div><div id="feed"></div>
 </section>
 
 <section class="view" id="view-videos"><div class="sectionhead"><h2>Vidéos</h2><span class="muted">Découvre les vidéos de la communauté</span></div><div id="zelioVideoFeed" class="video-feed"><div class="panel empty">Chargement des vidéos…</div></div></section>
+<section class="view" id="view-art"><div class="sectionhead"><h2>Art</h2><span class="muted">Dessins, créations et inspirations de la communauté</span></div><div class="category-hero art-hero"><div class="category-symbol">✦</div><div><b>L’espace des artistes</b><p>Découvre les créations et partage ton univers.</p></div></div><div id="zelioArtFeed" class="category-feed"><div class="panel empty">Chargement des créations…</div></div></section>
+<section class="view" id="view-musique"><div class="sectionhead"><h2>Musique</h2><span class="muted">Sons, chansons et découvertes musicales</span></div><div class="category-hero music-hero"><div class="category-symbol">♫</div><div><b>La musique rassemble</b><p>Découvre les artistes et leurs publications.</p></div></div><div id="zelioMusicFeed" class="category-feed"><div class="panel empty">Chargement des publications…</div></div></section>
 <section class="view" id="view-explore"><div class="sectionhead"><h2>Découvrir</h2><span class="muted">Explore la communauté</span></div><div class="panel" style="padding:16px"><input class="field" id="searchInput" placeholder="Rechercher une publication…" oninput="renderExplore()"><div id="exploreFeed" style="margin-top:14px"></div></div></section>
 <section class="view" id="view-notifications"><div class="panel empty"><h2>Tout est calme ici</h2><p>Tes notifications personnelles apparaîtront ici.</p></div></section>
 <section class="view" id="view-messages"><div class="panel empty"><h2>Messagerie</h2><p>Échange en privé avec les autres membres de ZELIO.</p></div></section>
@@ -652,6 +663,13 @@ function searchEverywhere(value){
   });
   const oldGo=window.go;
   window.go=function(v){if(v==='notifications'||v==='profile'||v==='explore'){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if((v==='notifications'||v==='profile')&&!me){window.openZelioAuth();return;}if(v==='notifications')notifications();if(v==='profile')window.renderRealProfile();if(v==='explore')renderExplore();return;}oldGo(v);};
+  async function loadZelioCategory(category){
+    const box=$(category==='art'?'zelioArtFeed':'zelioMusicFeed');if(!box)return;
+    const tag=category==='art'?'#Art':'#Musique';
+    const {data,error}=await db.from('posts').select('id,author_id,content,image_url,video_url,created_at,profiles!posts_author_id_fkey(id,username,display_name,avatar_url),likes(user_id),comments(id)').ilike('content','%'+tag+'%').order('created_at',{ascending:false}).limit(50);
+    if(error){box.textContent='Impossible de charger cette catégorie : '+error.message;return;}
+    box.innerHTML=(data||[]).map(postCard).join('')||'<div class="panel empty">Aucune publication ici pour le moment. Choisis cette catégorie quand tu publies pour être le premier !</div>';
+  }
   window.renderExplore=renderExplore;
   window.zelioReloadFeed=loadFeed;
   const oldPublish=window.publish;
@@ -661,7 +679,7 @@ function searchEverywhere(value){
     if(!content&&!selectedImage)return say('Ajoute un texte ou une photo.');
     try{
       let image_url=null;if(selectedImage)image_url=await upload(selectedImage,'posts');
-      const {error}=await db.from('posts').insert({author_id:me.id,content,image_url});
+      const category=$('postCategory')?.value||'general';const taggedContent=category==='art'?(content+' #Art'):category==='musique'?(content+' #Musique'):content;const {error}=await db.from('posts').insert({author_id:me.id,content:taggedContent,image_url});
       if(error)throw error;
       field.value='';selectedImage=null;$('zelioPhotoInput').value='';$('zelioImageName')?.remove();
       await loadFeed();say('Publication publiée sur ZELIO !');
@@ -752,6 +770,7 @@ function searchEverywhere(value){
  if(priorGo)window.go=function(v){
   priorGo(v);
   if(v==='videos')window.zelioLoadVideos();
+  if(v==='art'||v==='musique')loadZelioCategory(v);
  };
 })();
 </script>
